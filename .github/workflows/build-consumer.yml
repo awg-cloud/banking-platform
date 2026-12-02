@@ -1,0 +1,44 @@
+name: Build and Push Banking Event Consumer
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "consumer/**"
+      - ".github/workflows/build-consumer.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    name: Build and Push Consumer Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::532199362607:role/BankingPlatformGitHubActionsRole
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push consumer image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./consumer
+          file: ./consumer/Dockerfile
+          push: true
+          tags: |
+            532199362607.dkr.ecr.us-east-1.amazonaws.com/banking-event-consumer:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
