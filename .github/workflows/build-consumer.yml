@@ -22,38 +22,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inspect OIDC claims
-        shell: bash
-        env:
-          AUDIENCE: sts.amazonaws.com
-        run: |
-          TOKEN_JSON=$(curl -sS \
-            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${AUDIENCE}")
-
-          ID_TOKEN=$(echo "$TOKEN_JSON" | jq -r '.value')
-          export ID_TOKEN
-
-          python3 - <<'PY'
-          import os, json, base64
-
-          token = os.environ["ID_TOKEN"]
-          payload = token.split(".")[1]
-          payload += "=" * (-len(payload) % 4)
-          claims = json.loads(base64.urlsafe_b64decode(payload))
-
-          keys = [
-              "iss", "aud", "sub", "repository",
-              "repository_id", "repository_owner",
-              "repository_owner_id", "ref"
-          ]
-
-          print(json.dumps(
-              {key: claims.get(key) for key in keys},
-              indent=2
-          ))
-          PY
-
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -68,9 +36,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./consumer
-          file: ./consumer/Dockerfile
           push: true
           tags: |
             532199362607.dkr.ecr.us-east-1.amazonaws.com/banking-event-consumer:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            532199362607.dkr.ecr.us-east-1.amazonaws.com/banking-event-consumer:latest
