@@ -1,0 +1,70 @@
+name: Build and Push Apache Fineract 1.16.1
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-fineract.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout platform repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Apache Fineract 1.16.1
+        uses: actions/checkout@v4
+        with:
+          repository: apache/fineract
+          ref: "1.16.1"
+          path: fineract-src
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure Gradle memory
+        working-directory: fineract-src
+        run: |
+          sed -i 's/-Xmx12g/-Xmx4g/' gradle.properties
+
+      - name: Build Fineract Docker image
+        working-directory: fineract-src
+        run: |
+          ./gradlew --no-daemon --console=plain --max-workers=2 \
+            :fineract-provider:jibDockerBuild \
+            -Djib.to.image=fineract \
+            -Djib.to.tags=1.16.1 \
+            -x test -x cucumber -x buildJavaSdk
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::532199362607:role/BankingPlatformGitHubActionsRole
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Tag and push Fineract image
+        env:
+          ECR: 532199362607.dkr.ecr.us-east-1.amazonaws.com/banking-fineract
+        run: |
+          docker tag fineract:1.16.1 "$ECR:${GITHUB_SHA}"
+          docker tag fineract:1.16.1 "$ECR:1.16.1"
+          docker push "$ECR:${GITHUB_SHA}"
+          docker push "$ECR:1.16.1"
