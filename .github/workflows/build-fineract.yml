@@ -49,7 +49,7 @@ jobs:
             :fineract-provider:jibDockerBuild \
             -Djib.to.image=fineract \
             -Djib.to.tags=1.16.1 \
-            -x test -x cucumber -x buildJavaSdk
+            -x test -x cucumber
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
