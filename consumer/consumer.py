@@ -111,6 +111,11 @@ def load_schemas():
 
 
 def decode_avro(data, schema):
+    # Fineract uses Avro single-object encoding:
+    # marker (C3 01) + 8-byte schema fingerprint + Avro datum.
+    if data[:2] == b"\xC3\x01":
+        data = data[10:]
+
     return schemaless_reader(io.BytesIO(data), schema)
 
 
