@@ -39,4 +39,3 @@ jobs:
           push: true
           tags: |
             532199362607.dkr.ecr.us-east-1.amazonaws.com/banking-event-consumer:${{ github.sha }}
-            532199362607.dkr.ecr.us-east-1.amazonaws.com/banking-event-consumer:latest
