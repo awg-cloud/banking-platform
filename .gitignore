@@ -11,3 +11,6 @@ crash.log
 .venv/
 __pycache__/
 *.pyc
+
+# Redis secrets
+/redis/redis.conf

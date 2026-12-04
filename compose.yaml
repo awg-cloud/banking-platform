@@ -42,6 +42,23 @@ services:
       kafka:
         condition: service_healthy
 
+  redis:
+    image: redis:7.4-alpine
+    container_name: banking-redis
+    restart: unless-stopped
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - redis-data:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'REDISCLI_AUTH="$$(sed -n "s/^requirepass //p" /usr/local/etc/redis/redis.conf)" redis-cli ping | grep -q PONG'
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   consumer:
     image: 532199362607.dkr.ecr.us-east-1.amazonaws.com/banking-event-consumer:${CONSUMER_IMAGE_TAG:-0f189f6c868eea587c6e1fcef96f59d15cc036d8}
     container_name: banking-event-consumer
@@ -56,3 +73,4 @@ services:
 
 volumes:
   kafka-data:
+  redis-data:
